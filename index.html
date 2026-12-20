@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>토스쇼핑·쿠팡 특가 생성기 + 가격 변동 비교기</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 14px; background: #f3f5f8; color: #1f2937; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+    .top-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 20px; color: #111827; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: #6b7280; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button, select, input { font-size: 15px; }
+    .btn { border: none; border-radius: 10px; padding: 10px 14px; min-height: 42px; font-weight: 700; cursor: pointer; }
+    .btn-green { background: #15803d; color: #fff; }
+    .btn-slate { background: #e2e8f0; color: #0f172a; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-amber { background: #fef08a; color: #111827; }
+    .btn-red { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
+    .tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .tab-btn { padding: 12px; min-height: 46px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: #111827; color: #fff; border-color: #111827; }
+    .slot-card { border: 1px solid #dbe2ea; border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #fafbfd; }
+    .slot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .badge { background: #1d4ed8; color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12.5px; font-weight: 700; color: #374151; margin: 10px 0 4px; }
+    input, select { width: 100%; padding: 10px 12px; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; }
+    .preset-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    .preset-btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .preset-btn:hover { background: #e2e8f0; }
+    .msg-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 13px; white-space: pre-wrap; line-height: 1.6; font-size: 14px; margin-top: 8px; }
+    .saved-preview-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 13.5px; line-height: 1.55; color: #065f46; }
+    .saved-preview-title { font-weight: 700; margin-bottom: 6px; font-size: 13px; color: #047857; }
+    .toast { font-size: 13px; font-weight: 700; color: #15803d; min-height: 20px; margin-top: 8px; }
+    .hidden { display: none; }
+    .help-inline { font-size: 11.5px; color: #64748b; margin-top: 3px; }
+
+    /* 2번 탭: 가격 변동 비교 카드 UI */
+    .filter-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill-btn { border: 1px solid #e2e8f0; background: #fff; color: #334155; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .pill-btn.active { background: #111827; color: #fff; border-color: #111827; }
+    .search-input { width: 290px; max-width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; padding: 9px 14px; min-height: 42px; font-size: 14px; }
+    .stat-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .stat-chip { background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 700; }
+
+    .prod-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .prod-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .prod-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .plat-badge { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .plat-toss { background: #e8f1ff; color: #1d4ed8; }
+    .plat-coupang { background: #fee2e2; color: #b91c1c; }
+    .plat-other { background: #f1f5f9; color: #334155; }
+    .prod-name { font-size: 19px; font-weight: 800; color: #111827; }
+    .prod-meta { font-size: 13px; color: #64748b; margin-top: 5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .prod-meta a { color: #2563eb; font-weight: 700; text-decoration: none; }
+    .status-badge { font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
+    .status-first { background: #f1f5f9; color: #475569; }
+    .status-down { background: #dcfce7; color: #15803d; }
+    .status-up { background: #fee2e2; color: #b91c1c; }
+    .status-same { background: #f1f5f9; color: #334155; }
+
+    .info-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+    .info-gray { background: #f8fafc; border: 1px solid #e2e8f0; }
+    .info-blue { background: #eff6ff; border: 1px solid #bfdbfe; }
+    .info-label { font-size: 12.5px; color: #64748b; margin-bottom: 4px; }
+    .info-val { font-size: 18px; font-weight: 800; color: #111827; }
+    .val-down { color: #15803d; }
+    .val-up { color: #dc2626; }
+
+    .graph-box { border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; background: #fff; margin-bottom: 12px; }
+    .graph-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px; flex-wrap: wrap; gap: 6px; }
+    .graph-title { font-weight: 800; color: #111827; }
+    .graph-sub { font-weight: 400; color: #64748b; font-size: 13px; margin-left: 4px; }
+    .graph-min { color: #15803d; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
+    .dot-green { width: 9px; height: 9px; border-radius: 50%; background: #15803d; display: inline-block; }
+
+    .summary-line { font-size: 13.5px; color: #475569; margin: 10px 0 12px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .summary-line strong { color: #111827; }
+
+    .quick-add { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .quick-add input[type="text"] { width: 170px; }
+    .quick-add input[type="date"] { width: 165px; }
+
+    .hist-toggle { margin-top: 8px; }
+    .hist-toggle summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: #111827; padding: 6px 0; user-select: none; }
+    .hist-table { margin-top: 6px; border-top: 1px solid #f1f5f9; }
+    .hist-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; font-size: 13.5px; border-bottom: 1px solid #f1f5f9; color: #475569; }
+    .hist-row strong { color: #111827; }
+    .hist-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+    @media (max-width: 640px) {
+      .info-box { grid-template-columns: 1fr; gap: 10px; }
+      .search-input { width: 100%; }
+      .quick-add input[type="text"], .quick-add input[type="date"] { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top-bar">
+        <div>
+          <h1>토스쇼핑·쿠팡 특가 생성기 + 가격 변동 비교기</h1>
+          <p class="sub">상품별 블록 추가·삭제, URL 자동 추출, 단위별 단가 통일 환산</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-green" onclick="exportCsv()">엑셀(CSV) 저장</button>
+          <button type="button" class="btn btn-slate" onclick="document.getElementById('csvFileInput').click()">CSV 불러오기</button>
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" onchange="importCsv(event)" />
+          <button type="button" class="btn btn-slate" onclick="exportJson()">JSON 백업</button>
+          <button type="button" class="btn btn-slate" onclick="document.getElementById('jsonFileInput').click()">JSON 복원</button>
+          <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" onchange="importJson(event)" />
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <button type="button" id="tabGen" class="tab-btn active" onclick="switchTab('gen')">1. 특가·공구 문구 생성기 (상품별 개별 생성)</button>
+      <button type="button" id="tabHist" class="tab-btn" onclick="switchTab('hist')">2. 가격 변동 비교·그래프·이력 (<span id="histCount">0</span>)</button>
+    </div>
+
+    <div id="genSection">
+      <div class="card">
+        <div class="top-bar" style="margin-bottom:10px;">
+          <h2 style="margin:0; font-size:17px;">특가 상품 정보 입력 (각 칸에서 바로 다음 상품 추가 가능)</h2>
+          <div class="btn-row">
+            <button type="button" class="btn btn-slate" onclick="resetSlots()">입력창 초기화</button>
+          </div>
+        </div>
+        <div id="slotsContainer"></div>
+        <div id="globalToast" class="toast"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px; font-size:17px;">상품별 생성된 공유 문구 바로 복사</h2>
+        <div id="outputsContainer"></div>
+        <div id="latestSavedArea" class="saved-preview-box hidden">
+          <div class="saved-preview-title">✅ 방금 복사 및 이력 저장된 내용</div>
+          <div id="latestSavedText" style="white-space: pre-wrap;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="histSection" class="hidden">
+      <div class="filter-top">
+        <div class="filter-pills">
+          <button type="button" class="pill-btn active" data-plat="전체" onclick="setFilterPlatform('전체')">전체 보기</button>
+          <button type="button" class="pill-btn" data-plat="토스쇼핑" onclick="setFilterPlatform('토스쇼핑')">토스쇼핑</button>
+          <button type="button" class="pill-btn" data-plat="쿠팡" onclick="setFilterPlatform('쿠팡')">쿠팡</button>
+        </div>
+        <input id="histSearch" type="text" class="search-input" placeholder="상품명 또는 옵션 검색..." oninput="renderHistory()" />
+      </div>
+
+      <div id="statRow" class="stat-row"></div>
+      <div id="historyContainer"></div>
+      <div class="hist-actions">
+        <button type="button" class="btn btn-slate" onclick="removeZeroPriceHistory()">0원 이력 정리</button>
+        <button type="button" class="btn btn-red" onclick="clearHistory()">이력 전체 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DRAFT_KEY = "deal_gen_v6_draft";
+    const HIST_KEY = "deal_gen_v6_history";
+    const HOOK_EXAMPLES = [
+      { label: "생필품 쟁여두기", text: "생필품 쟁여두실 분들 지금 확인해보세요!" },
+      { label: "빠른 품절 주의", text: "수량이나 가격 금방 바뀔 수 있으니 서둘러 보세요!" },
+      { label: "집밥·자취 필수", text: "자취방·집밥 필수템, 오늘 가격 꽤 괜찮네요!" },
+      { label: "담백한 추천", text: "가볍게 쟁여두기 좋은 구성이라 공유해요." },
+      { label: "바로 확인 유도", text: "필요하셨던 분들 지금 링크부터 눌러보세요!" }
+    ];
+
+    let filterPlatform = "전체";
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function nowTimeStr() {
+      return new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function normalizePlatform(raw) {
+      const v = String(raw || "").trim().toLowerCase();
+      if (v.includes("toss") || v.includes("토스")) return "토스쇼핑";
+      if (v.includes("coupang") || v.includes("쿠팡")) return "쿠팡";
+      if (v === "직접입력") return "직접입력";
+      return raw ? String(raw).trim() : "토스쇼핑";
+    }
+
+    function normalizeUnit(raw) {
+      const u = String(raw || "").trim().toLowerCase();
+      if (!u || u === "ea" || u === "unit") return "개";
+      if (u === "mari") return "마리";
+      if (u === "kg") return "kg";
+      if (u === "g") return "g";
+      if (u === "ml") return "ml";
+      return String(raw).trim();
+    }
+
+    function parsePriceNumber(val) {
+      if (typeof val === "number") return Number.isFinite(val) ? Math.round(val) : 0;
+      const cleaned = String(val ?? "").replace(/[^0-9.-]/g, "");
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? Math.round(n) : 0;
+    }
+
+    function normalizeDateLabel(rawDate, seqIdx) {
+      const s = String(rawDate || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      if (s === "지난 가격") return `1900-01-0${Math.min(seqIdx + 1, 9)}`;
+      return s || todayStr();
+    }
+
+    function displayDateLabel(dateStr) {
+      if (/^1900-01-0\d$/.test(dateStr)) return "지난 가격";
+      return dateStr;
+    }
+
+    function extractQtyUnitFromName(name, qtyRaw, unitRaw) {
+      let qty = (qtyRaw === null || qtyRaw === undefined) ? "" : String(qtyRaw).trim();
+      let unit = normalizeUnit(unitRaw);
+      let cleanName = String(name ?? "").trim();
+
+      if (!qty) {
+        const m = cleanName.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|개|봉|팩|캔|병|마리)\s*$/i);
+        if (m) {
+          qty = m[1];
+          unit = normalizeUnit(m[2]);
+        }
+      }
+      return { cleanName, qty, unit: unit || "개" };
+    }
+
+    function defaultNotice(platform) {
+      const p = normalizePlatform(platform);
+      if (p === "쿠팡") return "※ 쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.";
+      if (p === "직접입력") return "※ 제휴 활동으로 일정액의 수수료를 제공받을 수 있습니다.";
+      return "※ 토스쇼핑 쉐어링크 활동으로 일정액의 수수료를 제공받을 수 있습니다.";
+    }
+
+    function makeEmptySlot() {
+      return {
+        id: Date.now() + Math.random(),
+        platform: "토스쇼핑",
+        name: "",
+        memoOption: "🚨최저가",
+        memoCustom: "",
+        qty: "",
+        unit: "개",
+        prevPrice: "",
+        price: "",
+        checkedDate: todayStr(),
+        linkRaw: "",
+        hook: "",
+        style: "hot",
+        notice: defaultNotice("토스쇼핑"),
+        noticeEdited: false
+      };
+    }
+
+    function extractUrl(raw) {
+      const m = String(raw || "").match(/https?:\/\/[^\s<>"']+/i);
+      return m ? m[0].replace(/[),.;]+$/, "") : "";
+    }
+
+    let slots = [makeEmptySlot()];
+    let priceHistory = [];
+
+    function loadAll() {
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+        if (Array.isArray(d) && d.length) slots = d;
+        const h = JSON.parse(localStorage.getItem(HIST_KEY) || "null");
+        if (Array.isArray(h)) {
+          priceHistory = h.flatMap(raw => {
+            const normList = normalizeHistoryItem(raw);
+            return Array.isArray(normList) ? normList : (normList ? [normList] : []);
+          });
+        }
+      } catch (_) {}
+      render();
+    }
+
+    function saveDraft() {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(slots));
+    }
+
+    function getMemoLabel(s) {
+      if (s.memoOption === "직접입력") return (s.memoCustom || "").trim();
+      return s.memoOption;
+    }
+
+    function calcUnitInfo(priceNum, qtyRaw, unitRaw) {
+      const qtyNum = Number(String(qtyRaw || "").replace(/[^0-9.]/g, ""));
+      const unit = normalizeUnit(unitRaw);
+      if (!(priceNum > 0 && qtyNum > 0)) return { label: "단가 없음", value: 0, text: "" };
+      if (unit === "kg") {
+        const v = Math.round(priceNum / qtyNum);
+        return { label: `1kg당 단가 (${qtyNum}kg 기준)`, value: v, text: `1kg당 ${v.toLocaleString()}원` };
+      }
+      if (unit === "g") {
+        const v = Math.round((priceNum / qtyNum) * 100);
+        return { label: `100g당 단가 (${qtyNum}g 기준)`, value: v, text: `100g당 ${v.toLocaleString()}원` };
+      }
+      if (unit === "ml") {
+        const v = Math.round((priceNum / qtyNum) * 100);
+        return { label: `100ml당 단가 (${qtyNum}ml 기준)`, value: v, text: `100ml당 ${v.toLocaleString()}원` };
+      }
+      const v = Math.round(priceNum / qtyNum);
+      return { label: `1${unit}당 단가 (${qtyNum}${unit} 기준)`, value: v, text: `1${unit}당 ${v.toLocaleString()}원` };
+    }
+
+    function buildMessage(s) {
+      const priceNum = parsePriceNumber(s.price);
+      const prevNum = parsePriceNumber(s.prevPrice);
+      const url = extractUrl(s.linkRaw);
+      const memo = getMemoLabel(s);
+      const unitInfo = calcUnitInfo(priceNum, s.qty, s.unit).text;
+      const hook = (s.hook || "").trim();
+      const notice = (s.notice || "").trim();
+      const namePart = [s.name.trim(), memo ? `(${memo})` : ""].filter(Boolean).join(" ");
+      const priceLine = priceNum > 0
+        ? `${priceNum.toLocaleString()}원${prevNum > priceNum ? ` (기존 ${prevNum.toLocaleString()}원)` : ""}`
+        : "";
+
+      let body = "";
+      if (s.style === "clean") {
+        body = [
+          `🛒 ${namePart || "특가 상품"}`,
+          priceLine ? `🔥 가격: ${priceLine}` : "",
+          unitInfo ? `⚖️ ${unitInfo}` : "",
+          hook ? `💬 ${hook}` : ""
+        ].filter(Boolean).join("\n");
+      } else if (s.style === "tip") {
+        body = [
+          `💡 ${namePart || "특가 상품"}`,
+          priceLine ? `🔥 ${priceLine}에 올라와 있어요.` : "",
+          unitInfo ? `⚖️ ${unitInfo}` : "",
+          hook ? `💬 ${hook}` : ""
+        ].filter(Boolean).join("\n");
+      } else {
+        body = [
+          `📌 ${namePart || "특가 상품"}`,
+          priceLine ? `🔥 ${priceLine}` : "",
+          unitInfo ? `⚖️ ${unitInfo}` : "",
+          hook ? `💬 ${hook}` : ""
+        ].filter(Boolean).join("\n");
+      }
+
+      return [notice, "", body, "", url || "(URL이 자동 추출되지 않았습니다)"]
+        .filter((v, idx, arr) => !(v === "" && arr[idx - 1] === ""))
+        .join("\n");
+    }
+
+    function addSlotAfter(index) {
+      slots.splice(index + 1, 0, makeEmptySlot());
+      saveDraft();
+      render();
+    }
+
+    function clearSlot(i) {
+      slots[i] = makeEmptySlot();
+      saveDraft();
+      render();
+    }
+
+    function removeSlot(i) {
+      if (slots.length <= 1) return clearSlot(0);
+      slots.splice(i, 1);
+      saveDraft();
+      render();
+    }
+
+    function resetSlots() {
+      slots = [makeEmptySlot()];
+      saveDraft();
+      render();
+    }
+
+    function updateSlot(i, field, val) {
+      const s = slots[i];
+      s[field] = val;
+      if (field === "platform" && !s.noticeEdited) s.notice = defaultNotice(val);
+      if (field === "notice") s.noticeEdited = true;
+      saveDraft();
+      if (field === "platform" || field === "memoOption") renderSlots();
+      renderOutputs();
+    }
+
+    function applyHookExample(i, text) {
+      slots[i].hook = text;
+      saveDraft();
+      renderSlots();
+      renderOutputs();
+    }
+
+    function recordHistory(i) {
+      const s = slots[i];
+      const priceNum = parsePriceNumber(s.price);
+      const url = extractUrl(s.linkRaw);
+      if (!s.name.trim() && !priceNum) return;
+      priceHistory.unshift({
+        id: `item-${Date.now()}-${Math.floor(Math.random() * 9999)}`,
+        date: s.checkedDate || todayStr(),
+        platform: normalizePlatform(s.platform),
+        name: s.name.trim() || "상품",
+        memo: getMemoLabel(s),
+        price: priceNum,
+        qty: s.qty,
+        unit: normalizeUnit(s.unit),
+        link: url
+      });
+      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
+    }
+
+    function copySlot(i) {
+      const s = slots[i];
+      const text = buildMessage(s);
+      recordHistory(i);
+      navigator.clipboard.writeText(text).then(() => {
+        document.getElementById("globalToast").textContent = `${i + 1}번 상품 문구 복사 및 가격 이력 저장 완료`;
+        document.getElementById("latestSavedText").textContent = `[${i + 1}번 상품 · ${nowTimeStr()} 저장됨]\n${text}`;
+        document.getElementById("latestSavedArea").classList.remove("hidden");
+        updateHistCount();
+      });
+    }
+
+    function renderSlots() {
+      const el = document.getElementById("slotsContainer");
+      el.innerHTML = slots.map((s, i) => {
+        const extracted = extractUrl(s.linkRaw);
+        const hookBtns = HOOK_EXAMPLES.map(h =>
+          `<button type="button" class="preset-btn" onclick="applyHookExample(${i}, '${esc(h.text)}')">${esc(h.label)}</button>`
+        ).join("");
+        return `
+          <div class="slot-card">
+            <div class="slot-head">
+              <span class="badge">${i + 1}번 상품 정보 입력</span>
+              <div class="btn-row">
+                <button type="button" class="btn btn-blue" onclick="addSlotAfter(${i})">+ 상품 입력창 추가</button>
+                <button type="button" class="btn btn-slate" onclick="clearSlot(${i})">이 칸 비우기</button>
+                <button type="button" class="btn btn-red" onclick="removeSlot(${i})">칸 삭제</button>
+              </div>
+            </div>
+            <div class="grid-5">
+              <div>
+                <label>쇼핑몰 플랫폼 *</label>
+                <select onchange="updateSlot(${i}, 'platform', this.value)">
+                  <option ${s.platform === "토스쇼핑" ? "selected" : ""}>토스쇼핑</option>
+                  <option ${s.platform === "쿠팡" ? "selected" : ""}>쿠팡</option>
+                  <option ${s.platform === "직접입력" ? "selected" : ""}>직접입력</option>
+                </select>
+              </div>
+              <div>
+                <label>상품명 *</label>
+                <input type="text" value="${esc(s.name)}" placeholder="예: 법성포 영광굴비" oninput="updateSlot(${i}, 'name', this.value)" />
+              </div>
+              <div>
+                <label>옵션 / 혜택 메모 (선택)</label>
+                <select onchange="updateSlot(${i}, 'memoOption', this.value)">
+                  <option value="🚨최저가" ${s.memoOption === "🚨최저가" ? "selected" : ""}>🚨최저가</option>
+                  <option value="⚡선착순특가!" ${s.memoOption === "⚡선착순특가!" ? "selected" : ""}>⚡선착순특가!</option>
+                  <option value="직접입력" ${s.memoOption === "직접입력" ? "selected" : ""}>직접입력</option>
+                </select>
+                ${s.memoOption === "직접입력"
+                  ? `<input style="margin-top:6px;" type="text" value="${esc(s.memoCustom)}" placeholder="혜택 메모 직접 입력" oninput="updateSlot(${i}, 'memoCustom', this.value)" />`
+                  : ""}
+              </div>
+              <div>
+                <label>총 수량 또는 총 용량 (선택)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" inputmode="decimal" value="${esc(s.qty)}" placeholder="예: 500" oninput="updateSlot(${i}, 'qty', this.value)" />
+                  <select style="width:94px;" onchange="updateSlot(${i}, 'unit', this.value)">
+                    <option ${s.unit === "개" ? "selected" : ""}>개</option>
+                    <option ${s.unit === "봉" ? "selected" : ""}>봉</option>
+                    <option ${s.unit === "kg" ? "selected" : ""}>kg</option>
+                    <option ${s.unit === "g" ? "selected" : ""}>g</option>
+                    <option ${s.unit === "ml" ? "selected" : ""}>ml</option>
+                    <option ${s.unit === "마리" ? "selected" : ""}>마리</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label>지난 가격 / 정가 (선택)</label>
+                <input type="text" inputmode="numeric" value="${esc(s.prevPrice)}" placeholder="예: 13300" oninput="updateSlot(${i}, 'prevPrice', this.value)" />
+              </div>
+            </div>
+            <div class="grid-3">
+              <div>
+                <label>현재 특가 (원) *</label>
+                <input type="text" inputmode="numeric" value="${esc(s.price)}" placeholder="예: 12000" oninput="updateSlot(${i}, 'price', this.value)" />
+              </div>
+              <div>
+                <label>확인 날짜 *</label>
+                <input type="date" value="${esc(s.checkedDate)}" onchange="updateSlot(${i}, 'checkedDate', this.value)" />
+              </div>
+              <div>
+                <label>상품 링크 (URL만 자동 추출)</label>
+                <input type="text" value="${esc(s.linkRaw)}" placeholder="복사한 문구 그대로 붙여넣기" oninput="updateSlot(${i}, 'linkRaw', this.value)" />
+                <div class="help-inline">추출된 URL: ${extracted ? esc(extracted) : "없음"}</div>
+              </div>
+            </div>
+            <label>${i + 1}번 한 줄 강조 멘트</label>
+            <input type="text" value="${esc(s.hook)}" placeholder="${i + 1}번 상품에 넣을 한 줄 멘트" oninput="updateSlot(${i}, 'hook', this.value)" />
+            <div class="preset-wrap">${hookBtns}</div>
+            <div class="grid-3">
+              <div>
+                <label>${i + 1}번 오픈채팅 문구 스타일</label>
+                <select onchange="updateSlot(${i}, 'style', this.value)">
+                  <option value="hot" ${s.style === "hot" ? "selected" : ""}>1. 🔥 핫딜 알림 스타일</option>
+                  <option value="clean" ${s.style === "clean" ? "selected" : ""}>2. 🛒 깔끔한 가격 공유 스타일</option>
+                  <option value="tip" ${s.style === "tip" ? "selected" : ""}>3. 💡 생활 절약 팁 스타일</option>
+                </select>
+              </div>
+              <div style="grid-column: span 2;">
+                <label>플랫폼별 안내 문구 (자동 전환·수정 가능)</label>
+                <input type="text" value="${esc(s.notice)}" oninput="updateSlot(${i}, 'notice', this.value)" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderOutputs() {
+      const el = document.getElementById("outputsContainer");
+      el.innerHTML = slots.map((s, i) => `
+        <div class="slot-card">
+          <div class="slot-head">
+            <span class="badge">${i + 1}번 상품</span>
+            <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
+          </div>
+          <div class="msg-box">${esc(buildMessage(s))}</div>
+        </div>
+      `).join("");
+    }
+
+    function setFilterPlatform(plat) {
+      filterPlatform = plat;
+      document.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.plat === plat);
+      });
+      renderHistory();
+    }
+
+    function groupHistoryByProduct() {
+      const map = new Map();
+      priceHistory.forEach(r => {
+        const platform = normalizePlatform(r.platform);
+        const name = (r.name || "상품").trim();
+        const key = r.id ? `id__${r.id}` : `${platform}__${name}`;
+        const groupKey = `${platform}__${name}`;
+        if (!map.has(groupKey)) {
+          map.set(groupKey, { key: groupKey, platform, name, records: [], seenKeys: new Set() });
+        }
+        const g = map.get(groupKey);
+        const dedup = `${r.date}|${parsePriceNumber(r.price)}|${key}`;
+        if (!g.seenKeys.has(dedup)) {
+          g.seenKeys.add(dedup);
+          g.records.push({ ...r, platform, name, price: parsePriceNumber(r.price) });
+        }
+      });
+
+      const groups = [];
+      map.forEach(g => {
+        g.records.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        const latest = g.records[g.records.length - 1];
+        const prev = g.records.length >= 2 ? g.records[g.records.length - 2] : null;
+        g.latest = latest;
+        g.prev = prev;
+        g.diff = prev ? (Number(latest.price) - Number(prev.price)) : 0;
+        groups.push(g);
+      });
+
+      groups.sort((a, b) => String(b.latest.date).localeCompare(String(a.latest.date)));
+      return groups;
+    }
+
+    function buildProductSvg(records) {
+      const w = 780, h = 155, padX = 56, padY = 34;
+      const prices = records.map(r => Number(r.price) || 0);
+      const minP = Math.min(...prices);
+      const maxP = Math.max(...prices);
+      const span = maxP - minP;
+
+      const coords = records.map((r, idx) => {
+        const x = records.length === 1
+          ? Math.round(w / 2)
+          : Math.round(padX + (idx * (w - padX * 2)) / (records.length - 1));
+        const y = span === 0
+          ? Math.round(h / 2)
+          : Math.round(h - padY - (((Number(r.price) || 0) - minP) / span) * (h - padY * 2));
+        const rawLabel = displayDateLabel(r.date || "");
+        const dLabel = rawLabel === "지난 가격" ? "이전" : rawLabel.slice(5);
+        return { x, y, p: Number(r.price) || 0, d: dLabel };
+      });
+
+      const polyline = coords.length > 1
+        ? `<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="${coords.map(c => `${c.x},${c.y}`).join(" ")}" />`
+        : "";
+
+      const gridLines = [30, Math.round(h / 2), h - 30].map(gy =>
+        `<line x1="20" y1="${gy}" x2="${w - 20}" y2="${gy}" stroke="#e2e8f0" stroke-dasharray="4 4" stroke-width="1" />`
+      ).join("");
+
+      const pointsHtml = coords.map(c => {
+        const isMin = c.p === minP;
+        const dotColor = isMin ? "#15803d" : "#2563eb";
+        return `
+          <circle cx="${c.x}" cy="${c.y}" r="5" fill="${dotColor}" />
+          <text x="${c.x}" y="${c.y - 11}" text-anchor="middle" font-size="13" font-weight="700" fill="${dotColor}">${c.p.toLocaleString()}</text>
+          <text x="${c.x}" y="${h - 8}" text-anchor="middle" font-size="12" fill="#64748b">${esc(c.d)}</text>
+        `;
+      }).join("");
+
+      return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="155">${gridLines}${polyline}${pointsHtml}</svg>`;
+    }
+
+    function addQuickPrice(idx) {
+      const pInput = document.getElementById(`qp_${idx}`);
+      const dInput = document.getElementById(`qd_${idx}`);
+      const priceNum = parsePriceNumber(pInput.value);
+      if (!priceNum) return alert("새 현재가를 숫자로 입력해 주세요.");
+
+      const groups = window._currentGroups || [];
+      const g = groups[idx];
+      if (!g) return;
+
+      priceHistory.unshift({
+        id: g.latest.id || `item-${Date.now()}`,
+        date: dInput.value || todayStr(),
+        platform: g.platform,
+        name: g.name,
+        memo: g.latest.memo || "",
+        price: priceNum,
+        qty: g.latest.qty || "",
+        unit: normalizeUnit(g.latest.unit || "개"),
+        link: g.latest.link || ""
+      });
+      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
+      renderHistory();
+    }
+
+    function deleteProductGroup(idx) {
+      const groups = window._currentGroups || [];
+      const g = groups[idx];
+      if (!g) return;
+      if (!confirm(`'${g.name}' 상품의 기록 ${g.records.length}건을 모두 삭제할까요?`)) return;
+
+      priceHistory = priceHistory.filter(r =>
+        !(normalizePlatform(r.platform) === g.platform && (r.name || "상품").trim() === g.name)
+      );
+      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
+      renderHistory();
+    }
+
+    function removeZeroPriceHistory() {
+      const zeroCount = priceHistory.filter(r => parsePriceNumber(r.price) <= 0).length;
+      if (!zeroCount) return alert("정리할 0원 이력이 없습니다.");
+      if (!confirm(`가격이 0원인 이력 ${zeroCount}건을 삭제할까요?`)) return;
+      priceHistory = priceHistory.filter(r => parsePriceNumber(r.price) > 0);
+      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const allGroups = groupHistoryByProduct();
+      updateHistCount();
+
+      const tossCount = allGroups.filter(g => g.platform === "토스쇼핑").length;
+      const coupangCount = allGroups.filter(g => g.platform === "쿠팡").length;
+      const downCount = allGroups.filter(g => g.prev && g.diff < 0).length;
+      const upCount = allGroups.filter(g => g.prev && g.diff > 0).length;
+
+      document.getElementById("statRow").innerHTML = `
+        <span class="stat-chip">전체 ${allGroups.length}개</span>
+        <span class="stat-chip">토스쇼핑 ${tossCount}개</span>
+        <span class="stat-chip">쿠팡 ${coupangCount}개</span>
+        <span class="stat-chip">가격 하락 ${downCount}개</span>
+        <span class="stat-chip">가격 상승 ${upCount}개</span>
+      `;
+
+      const q = (document.getElementById("histSearch")?.value || "").trim().toLowerCase();
+      const filtered = allGroups.filter(g => {
+        if (filterPlatform !== "전체" && g.platform !== filterPlatform) return false;
+        if (q) {
+          const hay = `${g.name} ${g.latest.memo || ""} ${g.platform}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      window._currentGroups = filtered;
+      const list = document.getElementById("historyContainer");
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card" style="text-align:center; color:#64748b;">조건에 맞는 가격 이력이 없습니다.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((g, idx) => {
+        const latest = g.latest;
+        const prev = g.prev;
+        const prices = g.records.map(r => Number(r.price) || 0);
+        const minP = Math.min(...prices);
+        const maxP = Math.max(...prices);
+        const avgP = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
+
+        const platClass = g.platform === "토스쇼핑" ? "plat-toss" : (g.platform === "쿠팡" ? "plat-coupang" : "plat-other");
+
+        let statusClass = "status-first", statusText = "첫 기록";
+        let diffHtml = "-";
+        if (prev) {
+          const pct = prev.price > 0 ? ((g.diff / prev.price) * 100).toFixed(1) : "0.0";
+          if (g.diff < 0) {
+            statusClass = "status-down"; statusText = "가격 하락";
+            diffHtml = `<span class="val-down">${g.diff.toLocaleString()}원 (${pct}%)</span>`;
+          } else if (g.diff > 0) {
+            statusClass = "status-up"; statusText = "가격 상승";
+            diffHtml = `<span class="val-up">+${g.diff.toLocaleString()}원 (+${pct}%)</span>`;
+          } else {
+            statusClass = "status-same"; statusText = "변동 없음";
+            diffHtml = `0원 (0.0%)`;
+          }
+        }
+
+        const latestUnit = calcUnitInfo(latest.price, latest.qty, latest.unit);
+        const prevUnit = prev ? calcUnitInfo(prev.price, prev.qty, prev.unit) : null;
+        let unitDiffText = "기준 단가";
+        if (prevUnit && prevUnit.value > 0 && latestUnit.value > 0) {
+          const ud = latestUnit.value - prevUnit.value;
+          unitDiffText = ud === 0 ? "동일" : (ud < 0 ? `<span class="val-down">${ud.toLocaleString()}원</span>` : `<span class="val-up">+${ud.toLocaleString()}원</span>`);
+        }
+
+        const unitLabel = normalizeUnit(latest.unit || "개");
+        const qtyText = latest.qty ? `${latest.qty}${unitLabel}` : "-";
+        const metaParts = [
+          latest.memo ? esc(latest.memo) : "",
+          latest.qty ? `${esc(latest.qty)}${esc(unitLabel)} 기준` : "",
+          `기록 ${g.records.length}회`
+        ].filter(Boolean).join(" · ");
+
+        const linkHtml = latest.link
+          ? ` · <a href="${esc(latest.link)}" target="_blank" rel="noopener">${esc(g.platform)} 열기</a>`
+          : "";
+
+        const historyRows = g.records.slice().reverse().map(r => {
+          const u = calcUnitInfo(r.price, r.qty, r.unit);
+          return `
+            <div class="hist-row">
+              <span>${esc(displayDateLabel(r.date))}${u.text ? ` · ${esc(u.text)}` : ""}</span>
+              <strong>${Number(r.price || 0).toLocaleString()}원</strong>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="prod-card">
+            <div class="prod-head">
+              <div>
+                <div class="prod-title-row">
+                  <span class="plat-badge ${platClass}">${esc(g.platform)}</span>
+                  <span class="prod-name">${esc(g.name)}</span>
+                </div>
+                <div class="prod-meta">${metaParts}${linkHtml}</div>
+              </div>
+              <span class="status-badge ${statusClass}">${statusText}</span>
+            </div>
+
+            <div class="info-box info-gray">
+              <div>
+                <div class="info-label">지난 가격 (${prev ? esc(displayDateLabel(prev.date)) : "없음"})</div>
+                <div class="info-val">${prev ? `${Number(prev.price).toLocaleString()}원` : "-"}</div>
+              </div>
+              <div>
+                <div class="info-label">현재 가격 (${esc(displayDateLabel(latest.date))})</div>
+                <div class="info-val">${Number(latest.price || 0).toLocaleString()}원</div>
+              </div>
+              <div>
+                <div class="info-label">변동 금액 / 변동률</div>
+                <div class="info-val">${diffHtml}</div>
+              </div>
+            </div>
+
+            <div class="info-box info-blue">
+              <div>
+                <div class="info-label">${esc(latestUnit.label)}</div>
+                <div class="info-val">${latestUnit.value > 0 ? `${latestUnit.value.toLocaleString()}원` : "-"}</div>
+              </div>
+              <div>
+                <div class="info-label">총 수량</div>
+                <div class="info-val">${esc(qtyText)}</div>
+              </div>
+              <div>
+                <div class="info-label">직전 대비 단가 변화</div>
+                <div class="info-val">${unitDiffText}</div>
+              </div>
+            </div>
+
+            <div class="graph-box">
+              <div class="graph-head">
+                <div><span class="graph-title">가격 추이 그래프</span><span class="graph-sub">(${g.records.length}개 시점)</span></div>
+                <span class="graph-min"><span class="dot-green"></span>최저 ${minP.toLocaleString()}원</span>
+              </div>
+              ${buildProductSvg(g.records)}
+            </div>
+
+            <div class="summary-line">
+              <span>역대 최저가: <strong>${minP.toLocaleString()}원</strong></span>
+              <span>역대 최고가: <strong>${maxP.toLocaleString()}원</strong></span>
+              <span>평균가: <strong>${avgP.toLocaleString()}원</strong></span>
+            </div>
+
+            <div class="quick-add">
+              <input id="qp_${idx}" type="text" inputmode="numeric" placeholder="새 현재가 (원)" />
+              <input id="qd_${idx}" type="date" value="${todayStr()}" />
+              <button type="button" class="btn btn-blue" onclick="addQuickPrice(${idx})">새 가격 기록</button>
+              <button type="button" class="btn btn-red" onclick="deleteProductGroup(${idx})">상품 삭제</button>
+            </div>
+
+            <details class="hist-toggle" open>
+              <summary>날짜별 가격 및 단가 이력 보기</summary>
+              <div class="hist-table">${historyRows}</div>
+            </details>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateHistCount() {
+      const groups = groupHistoryByProduct();
+      document.getElementById("histCount").textContent = groups.length;
+    }
+
+    function clearHistory() {
+      if (!confirm("저장된 모든 가격 이력을 삭제할까요?")) return;
+      priceHistory = [];
+      localStorage.removeItem(HIST_KEY);
+      renderHistory();
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabGen").classList.toggle("active", tab === "gen");
+      document.getElementById("tabHist").classList.toggle("active", tab === "hist");
+      document.getElementById("genSection").classList.toggle("hidden", tab !== "gen");
+      document.getElementById("histSection").classList.toggle("hidden", tab !== "hist");
+      if (tab === "hist") renderHistory();
+    }
+
+    function exportJson() {
+      const payload = JSON.stringify({ slots, priceHistory, exportedAt: new Date().toISOString() }, null, 2);
+      downloadFile(payload, `특가생성기_백업_${todayStr().replace(/-/g, "")}.json`, "application/json");
+    }
+
+    function normalizeHistoryItem(item) {
+      if (!item || typeof item !== "object") return null;
+
+      const series = Array.isArray(item.history) ? item.history
+        : Array.isArray(item.records) ? item.records
+        : Array.isArray(item.prices) ? item.prices
+        : null;
+
+      const rawName = item.name ?? item.productName ?? item.title ?? item.상품명 ?? "";
+      const platform = normalizePlatform(item.platform ?? item.mall ?? item.source ?? item.플랫폼);
+      const link = extractUrl(item.url ?? item.link ?? item.linkRaw ?? item.상품링크 ?? "");
+      const memo = String(item.option ?? item.memo ?? item.memoOption ?? item.메모 ?? "");
+      const { cleanName, qty, unit } = extractQtyUnitFromName(
+        rawName,
+        item.unitQty ?? item.qty ?? item.quantity ?? item.totalQty ?? item.수량,
+        item.unitType ?? item.unit ?? item.단위
+      );
+
+      if (series && series.length) {
+        return series.map((pt, seqIdx) => ({
+          id: item.id || "",
+          date: normalizeDateLabel(pt.date ?? pt.checkedDate ?? pt.날짜, seqIdx),
+          platform,
+          name: cleanName || "상품",
+          memo,
+          price: parsePriceNumber(pt.price ?? pt.value ?? pt.현재가 ?? item.price ?? item.latestPrice ?? 0),
+          qty,
+          unit,
+          link
+        }));
+      }
+
+      const price = parsePriceNumber(
+        item.price ?? item.currentPrice ?? item.latestPrice ?? item.salePrice ?? item.특가 ?? item.현재가 ?? 0
+      );
+      const date = normalizeDateLabel(item.date ?? item.checkedDate ?? item.updatedAt ?? item.날짜, 0);
+      if (!cleanName && !price && !link) return null;
+
+      return {
+        id: item.id || "",
+        date,
+        platform,
+        name: cleanName || "상품",
+        memo,
+        price,
+        qty,
+        unit,
+        link
+      };
+    }
+
+    function mergeHistory(incoming) {
+      const existingKeys = new Set(
+        priceHistory.map(r => `${r.id || ""}|${r.date}|${normalizePlatform(r.platform)}|${r.name}|${parsePriceNumber(r.price)}`)
+      );
+      let added = 0;
+      incoming.forEach(raw => {
+        const normList = normalizeHistoryItem(raw);
+        const items = Array.isArray(normList) ? normList : (normList ? [normList] : []);
+        items.forEach(norm => {
+          const key = `${norm.id || ""}|${norm.date}|${norm.platform}|${norm.name}|${norm.price}`;
+          if (!existingKeys.has(key)) {
+            existingKeys.add(key);
+            priceHistory.push(norm);
+            added += 1;
+          }
+        });
+      });
+      localStorage.setItem(HIST_KEY, JSON.stringify(priceHistory));
+      return added;
+    }
+
+    function importJson(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.slots) && data.slots.length) {
+            slots = data.slots;
+            saveDraft();
+          }
+          const candidates = [
+            data.priceHistory,
+            data.history,
+            data.records,
+            data.items,
+            data.logs,
+            Array.isArray(data) ? data : null
+          ].find(Array.isArray) || [];
+
+          const added = mergeHistory(candidates);
+          render();
+          document.getElementById("globalToast").textContent =
+            `JSON 복원 완료 (이력 ${added}건 반영, 총 ${priceHistory.length}건)`;
+        } catch (_) {
+          alert("올바른 JSON 백업 파일이 아닙니다.");
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i += 1;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          out.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function importCsv(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "").replace(/^\uFEFF/, "");
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return alert("불러올 CSV 데이터가 없습니다.");
+
+        const headers = parseCsvLine(lines[0]).map(h => h.trim());
+        const idx = (names) => headers.findIndex(h => names.includes(h));
+        const iDate = idx(["날짜", "확인날짜", "date"]);
+        const iPlat = idx(["플랫폼", "쇼핑몰", "platform"]);
+        const iName = idx(["상품명", "제품명", "name"]);
+        const iMemo = idx(["메모", "옵션", "memo"]);
+        const iPrice = idx(["현재가", "특가", "가격", "price"]);
+        const iQty = idx(["수량", "용량", "qty"]);
+        const iUnit = idx(["단위", "unit"]);
+        const iLink = idx(["링크", "URL", "url", "link"]);
+
+        const rows = lines.slice(1).map(line => {
+          const cols = parseCsvLine(line);
+          return {
+            date: iDate >= 0 ? cols[iDate] : todayStr(),
+            platform: iPlat >= 0 ? cols[iPlat] : "토스쇼핑",
+            name: iName >= 0 ? cols[iName] : "",
+            memo: iMemo >= 0 ? cols[iMemo] : "",
+            price: iPrice >= 0 ? cols[iPrice] : 0,
+            qty: iQty >= 0 ? cols[iQty] : "",
+            unit: iUnit >= 0 ? cols[iUnit] : "개",
+            link: iLink >= 0 ? cols[iLink] : ""
+          };
+        });
+
+        const added = mergeHistory(rows);
+        render();
+        document.getElementById("globalToast").textContent =
+          `CSV 불러오기 완료 (${added}건 추가, 총 ${priceHistory.length}건)`;
+        e.target.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function exportCsv() {
+      const rows = [["순번", "날짜", "플랫폼", "상품명", "메모", "현재가", "수량", "단위", "링크"]];
+      priceHistory.forEach((r, i) => rows.push([i + 1, displayDateLabel(r.date), normalizePlatform(r.platform), r.name, r.memo || "", parsePriceNumber(r.price), r.qty, normalizeUnit(r.unit), r.link]));
+      const csv = "\uFEFF" + rows.map(row => row.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      downloadFile(csv, `특가이력_${todayStr().replace(/-/g, "")}.csv`, "text/csv;charset=utf-8;");
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function esc(v) {
+      return String(v ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function render() {
+      renderSlots();
+      renderOutputs();
+      renderHistory();
+    }
+
+    loadAll();
+  </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://poncaspnycpcikkuqsrg.supabase.co";
+  const SUPABASE_ANON_KEY = "여기에_복사한_API_키_입력";
+  const SYNC_KEY_STORAGE = "if_eto_sync_key_v1";
+  const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let syncTimer = null;
+  function getSyncKey() {
+    return (localStorage.getItem(SYNC_KEY_STORAGE) || "").trim();
+  }
+  function setSyncKey(key) {
+    localStorage.setItem(SYNC_KEY_STORAGE, key.trim());
+  }
+  function scheduleCloudSave(payloadObj) {
+    const syncKey = getSyncKey();
+    if (!syncKey) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      const { error } = await sbClient
+        .from("sync_state")
+        .upsert(
+          { sync_key: syncKey, payload: payloadObj, updated_at: new Date().toISOString() },
+          { onConflict: "sync_key" }
+        );
+      if (error) console.error("클라우드 저장 실패:", error.message);
+    }, 1500);
+  }
+  async function pullCloudState(localUpdatedAtIso, applyPayloadFn) {
+    const syncKey = getSyncKey();
+    if (!syncKey) return;
+    const { data, error } = await sbClient
+      .from("sync_state")
+      .select("payload, updated_at")
+      .eq("sync_key", syncKey)
+      .maybeSingle();
+    if (error || !data) return;
+    if (new Date(data.updated_at).getTime() > (localUpdatedAtIso ? new Date(localUpdatedAtIso).getTime() : 0)) {
+      applyPayloadFn(data.payload, data.updated_at);
+    }
+  }
+</script>
+<!-- Supabase 자동 동기화 (URL·키·동기화 키 입력창·자동 저장/불러오기 통합) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  (() => {
+    const SUPABASE_URL = "https://poncaspnycpcikkuqsrg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_b54Qb2l5HyAMVoKXFq3AGQ_0Bfg_iJu";
+    const SYNC_KEY_STORAGE = "if_eto_sync_key_v1";
+    const SYNC_META_STORAGE = "if_eto_sync_updated_at_v1";
+
+    // 동기화에서 제외할 키(설정값 자체)
+    const IGNORE_KEYS = new Set([SYNC_KEY_STORAGE, SYNC_META_STORAGE]);
+
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let syncTimer = null;
+    let isApplyingRemote = false;
+
+    function getSyncKey() {
+      return (localStorage.getItem(SYNC_KEY_STORAGE) || "").trim();
+    }
+
+    function setSyncKey(key) {
+      localStorage.setItem(SYNC_KEY_STORAGE, key.trim());
+    }
+
+    function collectLocalPayload() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || IGNORE_KEYS.has(k)) continue;
+        data[k] = localStorage.getItem(k);
+      }
+      return data;
+    }
+
+    function updateStatus(text, isError = false) {
+      const el = document.getElementById("sync-status-text");
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = isError ? "#d32f2f" : "#1565c0";
+    }
+
+    async function pushCloudNow() {
+      const syncKey = getSyncKey();
+      if (!syncKey || isApplyingRemote) return;
+      const nowIso = new Date().toISOString();
+      updateStatus("저장 중...");
+      const { error } = await sbClient
+        .from("sync_state")
+        .upsert(
+          { sync_key: syncKey, payload: collectLocalPayload(), updated_at: nowIso },
+          { onConflict: "sync_key" }
+        );
+      if (error) {
+        updateStatus("저장 오류", true);
+        console.error("클라우드 저장 실패:", error.message);
+      } else {
+        localStorage.setItem(SYNC_META_STORAGE, nowIso);
+        updateStatus("동기화됨");
+      }
+    }
+
+    function scheduleCloudSave() {
+      if (!getSyncKey() || isApplyingRemote) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(pushCloudNow, 1500);
+    }
+
+    async function pullCloudState(force = false) {
+      const syncKey = getSyncKey();
+      if (!syncKey) return;
+      updateStatus("불러오는 중...");
+      const { data, error } = await sbClient
+        .from("sync_state")
+        .select("payload, updated_at")
+        .eq("sync_key", syncKey)
+        .maybeSingle();
+
+      if (error) {
+        updateStatus("연결 오류", true);
+        console.error("클라우드 불러오기 실패:", error.message);
+        return;
+      }
+      if (!data || !data.payload) {
+        updateStatus("새 키(첫 저장 대기)");
+        return;
+      }
+
+      const remoteTime = new Date(data.updated_at).getTime();
+      const localTime = Number(new Date(localStorage.getItem(SYNC_META_STORAGE) || 0).getTime());
+
+      if (force || remoteTime > localTime) {
+        isApplyingRemote = true;
+        try {
+          Object.entries(data.payload).forEach(([k, v]) => {
+            if (!IGNORE_KEYS.has(k) && typeof v === "string") {
+              localStorage.setItem(k, v);
+            }
+          });
+          localStorage.setItem(SYNC_META_STORAGE, data.updated_at);
+          updateStatus("최신 데이터 반영");
+          // 기존 앱 화면을 최신 데이터로 갱신
+          setTimeout(() => location.reload(), 300);
+        } finally {
+          isApplyingRemote = false;
+        }
+      } else {
+        updateStatus("최신 상태");
+      }
+    }
+
+    // 기존 앱의 localStorage.setItem / removeItem을 가로채서 자동 저장 트리거
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    const origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+    localStorage.setItem = function (key, value) {
+      origSetItem(key, value);
+      if (!IGNORE_KEYS.has(key) && !isApplyingRemote) scheduleCloudSave();
+    };
+    localStorage.removeItem = function (key) {
+      origRemoveItem(key);
+      if (!IGNORE_KEYS.has(key) && !isApplyingRemote) scheduleCloudSave();
+    };
+
+    // 화면 우측 하단에 간단한 동기화 키 입력 바 추가
+    function mountSyncBar() {
+      const bar = document.createElement("div");
+      bar.style.cssText =
+        "position:fixed;right:12px;bottom:12px;z-index:9999;background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:8px 10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+      bar.innerHTML = `
+        <strong>동기화 키</strong>
+        <input id="sync-key-input" type="text" placeholder="예: ifeto-98a4-pin77" style="width:130px;padding:4px 6px;border:1px solid #ccc;border-radius:6px;font-size:12px;" value="${getSyncKey()}">
+        <button id="sync-key-save-btn" style="padding:4px 8px;border:none;border-radius:6px;background:#1976d2;color:#fff;cursor:pointer;font-size:12px;">연결</button>
+        <button id="sync-pull-btn" style="padding:4px 8px;border:1px solid #ccc;border-radius:6px;background:#f6f8fa;cursor:pointer;font-size:12px;">가져오기</button>
+        <span id="sync-status-text" style="color:#555;margin-left:2px;">${getSyncKey() ? "대기 중" : "미설정"}</span>
+      `;
+      document.body.appendChild(bar);
+
+      document.getElementById("sync-key-save-btn").onclick = () => {
+        const val = document.getElementById("sync-key-input").value.trim();
+        if (!val) return alert("동기화 키(방 코드/PIN)를 입력해 주세요.");
+        setSyncKey(val);
+        pushCloudNow();
+      };
+      document.getElementById("sync-pull-btn").onclick = () => pullCloudState(true);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      mountSyncBar();
+      if (getSyncKey()) pullCloudState(false);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && getSyncKey()) {
+        pullCloudState(false);
+      }
+    });
+  })();
+</script>
+</body>
+</html>
