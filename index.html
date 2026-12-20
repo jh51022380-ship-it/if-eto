@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>토스쇼핑·쿠팡 특가 생성기 + 가격 변동 비교기</title>
+  <title>쿠팡+토스 특가문구 + 가격 변동 비교기</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; padding: 14px; background: #f3f5f8; color: #1f2937; }
@@ -106,7 +106,7 @@
     <div class="card">
       <div class="top-bar">
         <div>
-          <h1>토스쇼핑·쿠팡 특가 생성기 + 가격 변동 비교기</h1>
+          <h1>쿠팡+토스 특가문구 + 가격 변동 비교기</h1>
           <p class="sub">상품별 블록 추가·삭제, URL 자동 추출, 단위별 단가 통일 환산</p>
         </div>
         <div class="btn-row">
@@ -151,7 +151,7 @@
       <div class="filter-top">
         <div class="filter-pills">
           <button type="button" class="pill-btn active" data-plat="전체" onclick="setFilterPlatform('전체')">전체 보기</button>
-          <button type="button" class="pill-btn" data-plat="토스쇼핑" onclick="setFilterPlatform('토스쇼핑')">토스쇼핑</button>
+          <button type="button" class="pill-btn" data-plat="토스" onclick="setFilterPlatform('토스쇼핑')">토스</button>
           <button type="button" class="pill-btn" data-plat="쿠팡" onclick="setFilterPlatform('쿠팡')">쿠팡</button>
         </div>
         <input id="histSearch" type="text" class="search-input" placeholder="상품명 또는 옵션 검색..." oninput="renderHistory()" />
@@ -190,10 +190,10 @@
 
     function normalizePlatform(raw) {
       const v = String(raw || "").trim().toLowerCase();
-      if (v.includes("toss") || v.includes("토스")) return "토스쇼핑";
+      if (v.includes("toss") || v.includes("토스")) return "토스";
       if (v.includes("coupang") || v.includes("쿠팡")) return "쿠팡";
       if (v === "직접입력") return "직접입력";
-      return raw ? String(raw).trim() : "토스쇼핑";
+      return raw ? String(raw).trim() : "토스";
     }
 
     function normalizeUnit(raw) {
@@ -242,15 +242,15 @@
 
     function defaultNotice(platform) {
       const p = normalizePlatform(platform);
-      if (p === "쿠팡") return "※ 쿠팡 파트너스 활동으로 일정액의 수수료를 제공받을 수 있습니다.";
-      if (p === "직접입력") return "※ 제휴 활동으로 일정액의 수수료를 제공받을 수 있습니다.";
-      return "※ 토스쇼핑 쉐어링크 활동으로 일정액의 수수료를 제공받을 수 있습니다.";
+      if (p === "쿠팡") return "※ 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.";
+      if (p === "직접입력") return "※ 제휴 활동으로 일정액의 수수료를 제공받습니다.";
+      return "※ 이 포스팅은 토스쇼핑 쉐어링크 활동의 일환으로,이에 따른 일정액의 수수료를 제공받습니다.";
     }
 
     function makeEmptySlot() {
       return {
         id: Date.now() + Math.random(),
-        platform: "토스쇼핑",
+        platform: "토스",
         name: "",
         memoOption: "🚨최저가",
         memoCustom: "",
@@ -262,7 +262,7 @@
         linkRaw: "",
         hook: "",
         style: "hot",
-        notice: defaultNotice("토스쇼핑"),
+        notice: defaultNotice("토스"),
         noticeEdited: false
       };
     }
@@ -455,7 +455,7 @@
               <div>
                 <label>쇼핑몰 플랫폼 *</label>
                 <select onchange="updateSlot(${i}, 'platform', this.value)">
-                  <option ${s.platform === "토스쇼핑" ? "selected" : ""}>토스쇼핑</option>
+                  <option ${s.platform === "토스" ? "selected" : ""}>토스</option>
                   <option ${s.platform === "쿠팡" ? "selected" : ""}>쿠팡</option>
                   <option ${s.platform === "직접입력" ? "selected" : ""}>직접입력</option>
                 </select>
