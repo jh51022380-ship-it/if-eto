@@ -424,7 +424,9 @@
 
     function copySlot(i) {
       const s = slots[i];
-      const text = buildMessage(s);
+      const cards = document.querySelectorAll("#outputsContainer .slot-card");
+      const box = cards[i]?.querySelector(".msg-box");
+      const text = (box ? box.innerText : buildMessage(s)).trim();
       recordHistory(i);
       navigator.clipboard.writeText(text).then(() => {
         document.getElementById("globalToast").textContent = `${i + 1}번 상품 문구 복사 및 가격 이력 저장 완료`;
@@ -532,17 +534,37 @@
     }
 
     function renderOutputs() {
-      const el = document.getElementById("outputsContainer");
-      el.innerHTML = slots.map((s, i) => `
-        <div class="slot-card">
-          <div class="slot-head">
-            <span class="badge">${i + 1}번 상품</span>
-            <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
-          </div>
-          <div class="msg-box">${esc(buildMessage(s))}</div>
-        </div>
-      `).join("");
+  const el = document.getElementById("outputsContainer");
+  const editedMap = new Map();
+
+  el.querySelectorAll(".msg-box").forEach((box, idx) => {
+    if (box.dataset.manualEdited === "1") {
+      editedMap.set(idx, box.innerText);
     }
+  });
+
+  el.innerHTML = slots.map((s, i) => {
+    const isEdited = editedMap.has(i);
+    const content = isEdited ? esc(editedMap.get(i)) : esc(buildMessage(s));
+    const editedAttr = isEdited ? ' data-manual-edited="1"' : ' data-manual-edited="0"';
+
+    return `
+      <div class="slot-card">
+        <div class="slot-head">
+          <span class="badge">${i + 1}번 상품</span>
+          <button type="button" class="btn btn-amber" onclick="copySlot(${i})">문구 복사 & 이력 저장</button>
+        </div>
+        <div class="msg-box" contenteditable="true" spellcheck="false"${editedAttr} style="white-space: pre-wrap;">${content}</div>
+      </div>
+    `;
+  }).join("");
+
+  el.querySelectorAll(".msg-box").forEach((box) => {
+    box.addEventListener("input", () => {
+      box.dataset.manualEdited = "1";
+    });
+  });
+}
 
     function setFilterPlatform(plat) {
       filterPlatform = plat;
