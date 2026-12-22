@@ -381,11 +381,16 @@
     }
 
     function resetSlots() {
-      // 기존 slots 초기화 및 saveDraft(), render() 앞뒤에 아래 추가
-  document.querySelectorAll("#outputsContainer .msg-box").forEach((box) => {
-    delete box.dataset.manualEdited;
-    box.dataset.manualEdited = "0";
-  });
+    slots = [makeEmptySlot()];
+  if (typeof saveDraft === "function") saveDraft();
+  const outEl = document.getElementById("outputsContainer");
+  if (outEl) {
+    outEl.querySelectorAll(".msg-box").forEach((box) => {
+      box.dataset.manualEdited = "0";
+    });
+  }
+  if (typeof render === "function") render();
+  if (typeof renderOutputs === "function") renderOutputs();
 }
 
     function updateSlot(i, field, val) {
