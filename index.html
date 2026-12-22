@@ -172,9 +172,9 @@
     const HOOK_EXAMPLES = [
       { label: "생필품 쟁여두기", text: "생필품 쟁여두실 분들 지금 확인해보세요!" },
       { label: "빠른 품절 주의", text: "수량이나 가격 금방 바뀔 수 있으니 서둘러 보세요!" },
-      { label: "집밥·자취 필수", text: "자취방·집밥 필수템, 오늘 가격 꽤 괜찮네요!" },
+      { label: "집밥·자취 필수", text: "집밥 필수템, 오늘 가격 꽤 괜찮네요!" },
       { label: "담백한 추천", text: "가볍게 쟁여두기 좋은 구성이라 공유해요." },
-      { label: "바로 확인 유도", text: "필요하셨던 분들 지금 링크부터 눌러보세요!" }
+      { label: "바로 확인 유도", text: "필요하셨던 분들 지금 링크를 눌러 확인해보세요!" }
     ];
 
     let filterPlatform = "전체";
@@ -676,14 +676,14 @@
       const allGroups = groupHistoryByProduct();
       updateHistCount();
 
-      const tossCount = allGroups.filter(g => g.platform === "토스쇼핑").length;
+      const tossCount = allGroups.filter(g => g.platform === "토스").length;
       const coupangCount = allGroups.filter(g => g.platform === "쿠팡").length;
       const downCount = allGroups.filter(g => g.prev && g.diff < 0).length;
       const upCount = allGroups.filter(g => g.prev && g.diff > 0).length;
 
       document.getElementById("statRow").innerHTML = `
         <span class="stat-chip">전체 ${allGroups.length}개</span>
-        <span class="stat-chip">토스쇼핑 ${tossCount}개</span>
+        <span class="stat-chip">토스 ${tossCount}개</span>
         <span class="stat-chip">쿠팡 ${coupangCount}개</span>
         <span class="stat-chip">가격 하락 ${downCount}개</span>
         <span class="stat-chip">가격 상승 ${upCount}개</span>
@@ -715,7 +715,7 @@
         const maxP = Math.max(...prices);
         const avgP = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
 
-        const platClass = g.platform === "토스쇼핑" ? "plat-toss" : (g.platform === "쿠팡" ? "plat-coupang" : "plat-other");
+        const platClass = g.platform === "토스" ? "plat-toss" : (g.platform === "쿠팡" ? "plat-coupang" : "plat-other");
 
         let statusClass = "status-first", statusText = "첫 기록";
         let diffHtml = "-";
@@ -1014,7 +1014,7 @@
           const cols = parseCsvLine(line);
           return {
             date: iDate >= 0 ? cols[iDate] : todayStr(),
-            platform: iPlat >= 0 ? cols[iPlat] : "토스쇼핑",
+            platform: iPlat >= 0 ? cols[iPlat] : "토스",
             name: iName >= 0 ? cols[iName] : "",
             memo: iMemo >= 0 ? cols[iMemo] : "",
             price: iPrice >= 0 ? cols[iPrice] : 0,
