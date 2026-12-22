@@ -381,10 +381,12 @@
     }
 
     function resetSlots() {
-      slots = [makeEmptySlot()];
-      saveDraft();
-      render();
-    }
+      // 기존 slots 초기화 및 saveDraft(), render() 앞뒤에 아래 추가
+  document.querySelectorAll("#outputsContainer .msg-box").forEach((box) => {
+    delete box.dataset.manualEdited;
+    box.dataset.manualEdited = "0";
+  });
+}
 
     function updateSlot(i, field, val) {
       const s = slots[i];
@@ -538,10 +540,12 @@
   const editedMap = new Map();
 
   el.querySelectorAll(".msg-box").forEach((box, idx) => {
-    if (box.dataset.manualEdited === "1") {
-      editedMap.set(idx, box.innerText);
-    }
-  });
+  const s = slots[idx];
+  const hasInput = s && (s.name || s.price || s.url || s.hook);
+  if (box.dataset.manualEdited === "1" && hasInput) {
+    editedMap.set(idx, box.innerText);
+  }
+});
 
   el.innerHTML = slots.map((s, i) => {
     const isEdited = editedMap.has(i);
